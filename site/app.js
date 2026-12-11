@@ -13,7 +13,9 @@
   let rooms = [];
   let weekStart = null;
 
-  const els = { date: $("#date"), from: $("#from"), to: $("#to"), bld: $("#bld"), q: $("#q"), room: $("#room") };
+  const els = { date: $("#date"), from: $("#from"), to: $("#to"), bld: $("#bld"), q: $("#q"), seats: $("#seats"), room: $("#room") };
+  let CAP = {};           // room -> seats
+  const seatsTxt = (r) => (CAP[r] ? `${CAP[r]} seats` : "? seats");
 
   function setNow() {
     const n = new Date();
@@ -25,13 +27,13 @@
 
   function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    for (const k of ["date", "from", "to", "bld", "q"]) if (h.get(k) != null) els[k].value = h.get(k);
+    for (const k of ["date", "from", "to", "bld", "q", "seats"]) if (h.get(k) != null) els[k].value = h.get(k);
     if (h.get("room")) els.room.value = h.get("room");
     if (h.get("tab")) showTab(h.get("tab"), false);
   }
   function writeHash() {
     const h = new URLSearchParams();
-    for (const k of ["date", "from", "to", "bld", "q"]) if (els[k].value) h.set(k, els[k].value);
+    for (const k of ["date", "from", "to", "bld", "q", "seats"]) if (els[k].value) h.set(k, els[k].value);
     if (els.room.value) h.set("room", els.room.value);
     h.set("tab", document.querySelector(".tabs .on").dataset.tab);
     history.replaceState(null, "", "#" + h.toString());
@@ -49,8 +51,8 @@
     return lessonsOn(room, day).some((l) => courseName(l).toLowerCase().includes(q));
   }
   function filteredRooms() {
-    const b = els.bld.value;
-    return rooms.filter((r) => (!b || bldOf(r) === b) && matchesQuery(r));
+    const b = els.bld.value, min = +els.seats.value || 0;
+    return rooms.filter((r) => (!b || bldOf(r) === b) && (!min || (CAP[r] || 0) >= min) && matchesQuery(r));
   }
 
   // ---------- Free rooms ----------
@@ -71,11 +73,11 @@
     $("#free-summary").innerHTML = `<b>${free.length}</b> rooms free ${esc(dlabel)}, ${esc(els.from.value)}–${esc(els.to.value)}`;
     $("#free-list").innerHTML = groupCards(free, ([r, bef, aft]) => {
       const fromT = bef ? bef[2] : "start of day", toT = aft ? aft[1] : "end of day";
-      return `<div class="card free" data-room="${esc(r)}"><div class="r">${esc(r)}</div><div class="m">free ${esc(fromT)} → ${esc(toT)}</div></div>`;
+      return `<div class="card free" data-room="${esc(r)}"><div class="r">${esc(r)} <span class="cap">${esc(seatsTxt(r))}</span></div><div class="m">free ${esc(fromT)} → ${esc(toT)}</div></div>`;
     }) || `<p class="empty">No free rooms with these filters.</p>`;
     $("#busy-summary").textContent = `${busy.length} rooms with a class in this interval`;
     $("#busy-list").innerHTML = groupCards(busy, ([r, cl]) =>
-      `<div class="card busy" data-room="${esc(r)}"><div class="r">${esc(r)}</div>${cl.map((l) => `<div class="m">${esc(lessonText(l))}</div>`).join("")}</div>`);
+      `<div class="card busy" data-room="${esc(r)}"><div class="r">${esc(r)} <span class="cap">${esc(seatsTxt(r))}</span></div>${cl.map((l) => `<div class="m">${esc(lessonText(l))}</div>`).join("")}</div>`);
   }
   function groupCards(list, fn) {
     let out = "", cur = null;
@@ -96,7 +98,7 @@
     h += `</div></div>`;
     const list = filteredRooms();
     for (const r of list) {
-      h += `<div class="grow-row"><div class="lbl" data-room="${esc(r)}">${esc(r)}</div><div class="track">`;
+      h += `<div class="grow-row"><div class="lbl" data-room="${esc(r)}">${esc(r)}<span class="cap">${CAP[r] ? esc(CAP[r]) : "?"}</span></div><div class="track">`;
       for (let m = DAY0 + 60; m < DAY1; m += 60) h += `<span class="hr" style="left:${pct(m)}%"></span>`;
       h += `<span class="selbox" style="left:${pct(Math.max(a, DAY0))}%;width:${pct(Math.min(b, DAY1)) - pct(Math.max(a, DAY0))}%"></span>`;
       for (const l of lessonsOn(r, day)) {
@@ -114,6 +116,7 @@
     const r = els.room.value;
     if (!weekStart) weekStart = mondayOf(new Date(els.date.value + "T12:00"));
     const days = [...Array(6)].map((_, i) => { const x = new Date(weekStart); x.setDate(x.getDate() + i); return x; });
+    $("#roomcap").textContent = seatsTxt(r);
     $("#weeklabel").textContent = `${days[0].toLocaleDateString("pt-PT", { day: "numeric", month: "short" })} – ${days[5].toLocaleDateString("pt-PT", { day: "numeric", month: "short", year: "numeric" })}`;
     const H = 700, y = (m) => ((m - DAY0) / (DAY1 - DAY0)) * H;
     let h = `<div class="col times"><div class="dh">&nbsp;</div><div class="body">`;
@@ -148,7 +151,7 @@
   function openRoom(r) { els.room.value = r; weekStart = null; showTab("room"); }
 
   document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
-  for (const k of ["date", "from", "to", "bld", "q"]) els[k].addEventListener("input", () => { if (k === "date") weekStart = null; render(); });
+  for (const k of ["date", "from", "to", "bld", "q", "seats"]) els[k].addEventListener("input", () => { if (k === "date") weekStart = null; render(); });
   els.room.addEventListener("change", render);
   $("#now").addEventListener("click", () => { setNow(); weekStart = null; render(); });
   $("#prev").addEventListener("click", () => { weekStart.setDate(weekStart.getDate() - 7); renderWeek(); });
@@ -164,7 +167,13 @@
 
   // ---------- Load ----------
   setNow();
-  fetch("data/schedule.json", { cache: "no-cache" }).then((r) => r.json()).then((data) => {
+  const capP = fetch("data/capacities.csv", { cache: "no-cache" }).then((r) => (r.ok ? r.text() : "")).catch(() => "").then((t) => {
+    for (const line of t.split(/\r?\n/).slice(1)) {
+      const [room, seats] = line.split(",");
+      if (room && +seats > 0) CAP[room.trim()] = +seats;
+    }
+  });
+  Promise.all([fetch("data/schedule.json", { cache: "no-cache" }).then((r) => r.json()), capP]).then(([data]) => {
     D = data;
     rooms = Object.keys(D.rooms).sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
     for (const r of rooms) {
@@ -175,7 +184,7 @@
     els.bld.innerHTML += blds.map((b) => `<option value="${esc(b)}">C${esc(b)}</option>`).join("");
     els.room.innerHTML = rooms.map((r) => `<option>${esc(r)}</option>`).join("");
     const g = new Date(D.generated);
-    $("#gen").textContent = `Data scraped ${g.toLocaleString("pt-PT", { dateStyle: "medium", timeStyle: "short" })} · ${rooms.length} rooms · ${D.courses.length} courses.`;
+    $("#gen").textContent = `Data scraped ${g.toLocaleString("pt-PT", { dateStyle: "medium", timeStyle: "short" })} · ${rooms.length} rooms (${rooms.filter((r) => CAP[r]).length} with seat counts) · ${D.courses.length} courses.`;
     if (D.repo) $("#repo").href = D.repo;
     readHash();
     render();

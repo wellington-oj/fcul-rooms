@@ -22,6 +22,7 @@
     <label>Building
       <select id="bld"><option value="">All</option></select>
     </label>
+    <label>Min. seats <input type="number" id="seats" min="0" step="5" placeholder="any" style="width:80px"></label>
     <label class="grow">Search <input type="search" id="q" placeholder="room (8.2.39) or course name"></label>
     <button id="now" type="button">Now</button>
   </section>
@@ -46,6 +47,7 @@
   <section id="tab-room" class="tab" hidden>
     <div class="roomhead">
       <select id="room"></select>
+      <span id="roomcap" class="cap"></span>
       <button id="prev" type="button">← week</button>
       <span id="weeklabel"></span>
       <button id="next" type="button">week →</button>
@@ -54,7 +56,7 @@
   </section>
 
   <p class="note">Only regular classes are shown. Exams, one-off bookings and events are not in these timetables, so a room shown as free may still be booked.
-  Rooms that never host a class do not appear. Data is refreshed daily by a scraper (<a href="https://github.com/" id="repo">source</a>).</p>
+  Rooms that never host a class do not appear. Seat counts come from <code>site/data/capacities.csv</code>; only rooms listed there have one ("? seats" otherwise), and you can add more by editing that file. Data is refreshed daily by a scraper (<a href="https://github.com/" id="repo">source</a>).</p>
 </main>
 
 <div id="tip" class="tip" hidden></div>

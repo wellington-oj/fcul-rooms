@@ -26,6 +26,10 @@ python3 -m http.server -d site 8000  # then open http://localhost:8000
 
 A GitHub Action (`.github/workflows/scrape-and-deploy.yml`) runs it every morning, commits the new snapshot (so the git history keeps every past day) and publishes the site to GitHub Pages. You can also run it by hand from the **Actions** tab → *Scrape Fénix and publish* → *Run workflow*.
 
+## Seat counts
+
+Fénix does not publish room capacities, so they live in `site/data/capacities.csv` (`room,seats,source`). It starts with the 22 computer rooms listed on FCUL's IT infrastructure page. To add a room, edit that file on GitHub and commit; the site redeploys by itself. Rooms not in the file show "? seats", and the *Min. seats* filter hides them.
+
 ## Limits
 
 - Only regular classes. Exams, one-off room bookings and events are not in these timetables, so "free" means "no class scheduled".
