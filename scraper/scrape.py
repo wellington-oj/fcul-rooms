@@ -43,7 +43,7 @@ def fetch(path, tries=4):
             with urllib.request.urlopen(req, timeout=40) as r:
                 return r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            if e.code == 404:
+            if e.code in (401, 403, 404):   # missing or login-only page: skip
                 return None
             err = e
         except Exception as e:  # network hiccup

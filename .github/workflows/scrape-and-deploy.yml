@@ -36,8 +36,6 @@ jobs:
           if git diff --cached --quiet; then echo "no changes"; else
             git commit -m "Data: Fénix snapshot $(date -u +%Y-%m-%d)" && git push; fi
       - uses: actions/configure-pages@v5
-        with:
-          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
