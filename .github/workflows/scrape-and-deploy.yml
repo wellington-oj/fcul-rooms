@@ -1,0 +1,53 @@
+name: Scrape Fénix and publish
+
+on:
+  schedule:
+    - cron: "37 5 * * *"     # every day at ~05:37 UTC
+  workflow_dispatch:          # "Run workflow" button
+  push:
+    branches: [main]
+    paths: ["site/**", "scraper/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scrape timetables
+        run: python3 scraper/scrape.py --out site/data/schedule.json
+      - name: Commit data snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data/schedule.json
+          if git diff --cached --quiet; then echo "no changes"; else
+            git commit -m "Data: Fénix snapshot $(date -u +%Y-%m-%d)" && git push; fi
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: scrape
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

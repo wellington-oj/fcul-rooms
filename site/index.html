@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salas FCUL — ocupação por aulas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Salas FCUL</h1>
+    <p class="sub">Room occupation from the class timetables published on Fénix. <span id="gen"></span></p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="controls">
+    <label>Day <input type="date" id="date"></label>
+    <label>From <input type="time" id="from" step="900"></label>
+    <label>To <input type="time" id="to" step="900"></label>
+    <label>Building
+      <select id="bld"><option value="">All</option></select>
+    </label>
+    <label class="grow">Search <input type="search" id="q" placeholder="room (8.2.39) or course name"></label>
+    <button id="now" type="button">Now</button>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="free" class="on">Free rooms</button>
+    <button data-tab="grid">Day grid</button>
+    <button data-tab="room">Room week</button>
+  </nav>
+
+  <section id="tab-free" class="tab">
+    <p class="summary" id="free-summary"></p>
+    <div id="free-list" class="cards"></div>
+    <details class="busy"><summary id="busy-summary"></summary><div id="busy-list" class="cards"></div></details>
+  </section>
+
+  <section id="tab-grid" class="tab" hidden>
+    <div class="legend"><span class="sw sel"></span> selected interval <span class="sw lsw"></span> class</div>
+    <div id="grid" class="grid"></div>
+  </section>
+
+  <section id="tab-room" class="tab" hidden>
+    <div class="roomhead">
+      <select id="room"></select>
+      <button id="prev" type="button">← week</button>
+      <span id="weeklabel"></span>
+      <button id="next" type="button">week →</button>
+    </div>
+    <div id="week" class="week"></div>
+  </section>
+
+  <p class="note">Only regular classes are shown. Exams, one-off bookings and events are not in these timetables, so a room shown as free may still be booked.
+  Rooms that never host a class do not appear. Data is refreshed daily by a scraper (<a href="https://github.com/" id="repo">source</a>).</p>
+</main>
+
+<div id="tip" class="tip" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
